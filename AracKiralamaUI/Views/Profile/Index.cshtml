@@ -1,0 +1,93 @@
+@{
+    ViewData["Title"] = "Profilim";
+    var isPanel = User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Staff);
+    if (isPanel)
+    {
+        Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    }
+}
+<div class="@(isPanel ? "" : "container mt-4")">
+    <div class="row">
+        <div class="col-lg-8 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-user"></i> Profil Bilgilerim</h6></div>
+                <div class="card-body">
+                    <form id="profileForm">
+                        <div class="form-row">
+                            <div class="form-group col-md-6"><label class="small font-weight-bold">Ad Soyad</label><input name="fullName" class="form-control" required maxlength="100" /></div>
+                            <div class="form-group col-md-6"><label class="small font-weight-bold">E-posta</label><input name="email" class="form-control" disabled /></div>
+                            <div class="form-group col-md-6"><label class="small font-weight-bold">Telefon</label><input name="phoneNumber" class="form-control" maxlength="20" /></div>
+                            <div class="form-group col-md-6"><label class="small font-weight-bold">Doğum Tarihi</label><input type="date" name="birthDate" class="form-control" /></div>
+                            <div class="form-group col-md-6"><label class="small font-weight-bold">Ehliyet Alış Tarihi</label><input type="date" name="licenseDate" class="form-control" /></div>
+                            <div class="form-group col-md-6"><label class="small font-weight-bold">Ehliyet No</label><input name="driverLicenseNo" class="form-control" maxlength="30" /></div>
+                            <div class="form-group col-12"><label class="small font-weight-bold">Adres</label><textarea name="address" class="form-control" rows="2" maxlength="250"></textarea></div>
+                        </div>
+                        <button class="btn btn-primary px-4">Kaydet</button>
+                        <span class="small text-muted ml-3" id="memberSince"></span>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-key"></i> Şifre Değiştir</h6></div>
+                <div class="card-body">
+                    <form id="passwordForm">
+                        <div class="form-group"><label class="small font-weight-bold">Mevcut Şifre</label><input type="password" name="currentPassword" class="form-control" required /></div>
+                        <div class="form-group"><label class="small font-weight-bold">Yeni Şifre</label><input type="password" name="newPassword" class="form-control" required minlength="6" /></div>
+                        <div class="form-group"><label class="small font-weight-bold">Yeni Şifre (Tekrar)</label><input type="password" name="confirmPassword" class="form-control" required /></div>
+                        <button class="btn btn-warning btn-block">Şifreyi Güncelle</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const profileForm = document.getElementById('profileForm');
+
+    (async () => {
+        try {
+            const p = await apiGet('/api/auth/me');
+            profileForm.fullName.value = p.fullName || '';
+            profileForm.email.value = p.email || '';
+            profileForm.phoneNumber.value = p.phoneNumber || '';
+            profileForm.birthDate.value = toInputDate(p.birthDate);
+            profileForm.licenseDate.value = toInputDate(p.licenseDate);
+            profileForm.driverLicenseNo.value = p.driverLicenseNo || '';
+            profileForm.address.value = p.address || '';
+            document.getElementById('memberSince').textContent = 'Üyelik: ' + dateText(p.createdAt, false) + ' · Rol: ' + p.roles.join(', ');
+        } catch (err) {
+            notify(err.message, 'danger');
+        }
+    })();
+
+    profileForm.addEventListener('submit', async ev => {
+        ev.preventDefault();
+        try {
+            const r = await apiPut('/api/auth/me', formToObject(profileForm));
+            notify(r.message);
+        } catch (err) {
+            notify(err.message, 'danger');
+        }
+    });
+
+    document.getElementById('passwordForm').addEventListener('submit', async ev => {
+        ev.preventDefault();
+        const f = ev.target;
+        if (f.newPassword.value !== f.confirmPassword.value) {
+            notify('Yeni şifreler eşleşmiyor.', 'danger');
+            return;
+        }
+        try {
+            const r = await apiPost('/api/auth/change-password', { currentPassword: f.currentPassword.value, newPassword: f.newPassword.value });
+            notify(r.message);
+            f.reset();
+        } catch (err) {
+            notify(err.message, 'danger');
+        }
+    });
+</script>
+}

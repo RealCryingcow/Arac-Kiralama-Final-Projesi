@@ -1,0 +1,61 @@
+@{
+    ViewData["Title"] = "İletişim";
+}
+<div class="page-header bg-gradient-primary"><div class="container"><h1 class="h3 font-weight-bold mb-0">İletişim</h1><p class="mb-0 text-white-50">Sorularınız için 7/24 buradayız</p></div></div>
+<div class="container">
+    <div class="row">
+        <div class="col-lg-7 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary">Bize Yazın</h6></div>
+                <div class="card-body">
+                    <div id="contactResult"></div>
+                    <form id="contactForm">
+                        <div class="form-row">
+                            <div class="form-group col-md-6"><label class="small font-weight-bold">Ad Soyad</label><input name="name" class="form-control" required maxlength="100" value="@User.Identity?.Name" /></div>
+                            <div class="form-group col-md-6"><label class="small font-weight-bold">E-posta</label><input type="email" name="email" class="form-control" required value="@(User.FindFirst(ClaimTypes.Email)?.Value)" /></div>
+                            <div class="form-group col-12"><label class="small font-weight-bold">Konu</label><input name="subject" class="form-control" required maxlength="150" /></div>
+                            <div class="form-group col-12"><label class="small font-weight-bold">Mesajınız</label><textarea name="message" class="form-control" rows="5" required minlength="10" maxlength="2000"></textarea></div>
+                        </div>
+                        <button class="btn btn-primary px-4" id="contactBtn"><i class="fas fa-paper-plane"></i> Gönder</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary">Şubelerimiz</h6></div>
+                <div class="card-body" id="locations"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    apiGet('/api/locations').then(list => {
+        document.getElementById('locations').innerHTML = list.map(l => `
+            <div class="border-bottom pb-2 mb-2">
+                <div class="font-weight-bold text-gray-800"><i class="fas fa-map-marker-alt text-primary"></i> ${e(l.name)}</div>
+                <small class="text-muted d-block">${e(l.address)}, ${e(l.city)}</small>
+                <small><i class="fas fa-phone"></i> ${e(l.phone)}</small>
+            </div>`).join('');
+    }).catch(err => notify(err.message, 'danger'));
+
+    document.getElementById('contactForm').addEventListener('submit', async ev => {
+        ev.preventDefault();
+        const f = ev.target;
+        const btn = document.getElementById('contactBtn');
+        btn.disabled = true;
+        try {
+            const r = await apiPost('/api/messages', formToObject(f));
+            document.getElementById('contactResult').innerHTML = `<div class="alert alert-success">${e(r.message)}</div>`;
+            f.subject.value = '';
+            f.message.value = '';
+        } catch (err) {
+            document.getElementById('contactResult').innerHTML = `<div class="alert alert-danger">${e(err.message)}</div>`;
+        } finally {
+            btn.disabled = false;
+        }
+    });
+</script>
+}

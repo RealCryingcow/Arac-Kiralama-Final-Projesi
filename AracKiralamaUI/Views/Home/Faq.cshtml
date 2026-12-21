@@ -1,0 +1,28 @@
+@{
+    ViewData["Title"] = "Sıkça Sorulan Sorular";
+    var faqs = new (string Q, string A)[]
+    {
+        ("Araç kiralamak için hangi belgeler gerekli?", "Geçerli sürücü belgesi, kimlik kartı veya pasaport ve sürücü adına kredi kartı gereklidir."),
+        ("Minimum yaş ve ehliyet şartı nedir?", "Araç sınıfına göre değişir. Ekonomik sınıfta 21 yaş ve 1 yıllık ehliyet, lüks sınıfta 27 yaş ve 5 yıllık ehliyet aranır. Her aracın detay sayfasında şartlar belirtilir."),
+        ("Rezervasyonumu iptal edebilir miyim?", "Alış saatine 24 saatten fazla süre varsa Rezervasyonlarım sayfasından ücretsiz iptal edebilirsiniz."),
+        ("Aracı farklı bir şubeye bırakabilir miyim?", "Evet. Farklı şubeye bırakma için sabit tek yön ücreti uygulanır ve rezervasyon ekranında toplam fiyata otomatik eklenir."),
+        ("Depozito ne zaman iade edilir?", "Araç hasarsız ve eksiksiz teslim edildiğinde depozito blokesi 7 iş günü içinde kaldırılır."),
+        ("Uzun dönem kiralamada indirim var mı?", "7 gün ve üzeri kiralamalarda %10, 30 gün ve üzeri kiralamalarda %20 indirim otomatik uygulanır.")
+    };
+}
+<div class="page-header bg-gradient-primary"><div class="container"><h1 class="h3 font-weight-bold mb-0">Sıkça Sorulan Sorular</h1></div></div>
+<div class="container" style="max-width:860px">
+    <div class="accordion" id="faq">
+        @for (int i = 0; i < faqs.Length; i++)
+        {
+            <div class="card shadow-sm mb-2">
+                <a href="#f@(i)" class="d-block card-header py-3 @(i > 0 ? "collapsed" : "")" data-toggle="collapse">
+                    <h6 class="m-0 font-weight-bold text-primary">@faqs[i].Q</h6>
+                </a>
+                <div id="f@(i)" class="collapse @(i == 0 ? "show" : "")" data-parent="#faq">
+                    <div class="card-body">@faqs[i].A</div>
+                </div>
+            </div>
+        }
+    </div>
+</div>

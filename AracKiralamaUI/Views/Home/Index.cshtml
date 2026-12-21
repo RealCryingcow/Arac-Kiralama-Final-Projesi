@@ -1,0 +1,156 @@
+@{
+    ViewData["Title"] = "Ana Sayfa";
+    var minDate = DateTime.Today.AddDays(1).ToString("yyyy-MM-dd");
+}
+<section class="hero bg-gradient-primary">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-7">
+                <span class="badge badge-light mb-3"><i class="fas fa-bolt text-warning"></i> Gizli ücret yok, anında rezervasyon</span>
+                <h1>Yolculuğunuz için doğru aracı<br />dakikalar içinde kiralayın.</h1>
+                <p class="lead text-white-50 mt-3"><span id="heroLocations">-</span> havalimanı şubesi, <span id="heroCars">-</span> araçlık filo, ücretsiz iptal ve 7/24 yol yardımı.</p>
+            </div>
+            <div class="col-lg-5 d-none d-lg-block text-center">
+                <i class="fas fa-car-side text-white-50" style="font-size:10rem"></i>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container">
+    <div class="card shadow-lg search-card p-4">
+        <form action="/Cars" method="get" class="form-row align-items-end">
+            <div class="col-md-4 mb-2">
+                <label class="small font-weight-bold text-gray-700"><i class="fas fa-map-marker-alt text-primary"></i> Alış Şubesi</label>
+                <select name="locationId" id="searchLocation" class="form-control"><option value="">Tüm şubeler</option></select>
+            </div>
+            <div class="col-md-3 mb-2">
+                <label class="small font-weight-bold text-gray-700"><i class="fas fa-calendar text-primary"></i> Alış Tarihi</label>
+                <input type="date" name="pickupDate" class="form-control" min="@minDate" data-pickup required />
+            </div>
+            <div class="col-md-3 mb-2">
+                <label class="small font-weight-bold text-gray-700"><i class="fas fa-calendar-check text-primary"></i> İade Tarihi</label>
+                <input type="date" name="returnDate" class="form-control" min="@minDate" data-return required />
+            </div>
+            <div class="col-md-2 mb-2">
+                <button class="btn btn-primary btn-block"><i class="fas fa-search"></i> Araç Bul</button>
+            </div>
+        </form>
+    </div>
+
+    <section class="mt-5">
+        <h2 class="h4 font-weight-bold text-gray-800 mb-1">Araç Sınıfları</h2>
+        <p class="text-muted">İhtiyacınıza uygun sınıfı seçin</p>
+        <div class="row" id="categories"></div>
+    </section>
+
+    <section class="mt-4">
+        <div class="d-flex justify-content-between align-items-end mb-3">
+            <div>
+                <h2 class="h4 font-weight-bold text-gray-800 mb-1">Popüler Araçlar</h2>
+                <p class="text-muted mb-0">En çok tercih edilen modeller</p>
+            </div>
+            <a href="/Cars" class="btn btn-outline-primary btn-sm">Tümünü Gör <i class="fas fa-arrow-right"></i></a>
+        </div>
+        <div class="row" id="featured">
+            <div class="col-12 text-center text-muted py-5"><i class="fas fa-spinner fa-spin"></i> Yükleniyor...</div>
+        </div>
+    </section>
+
+    <section class="mt-4 py-4">
+        <h2 class="h4 font-weight-bold text-gray-800 text-center mb-4">3 Adımda Araç Kiralayın</h2>
+        <div class="row text-center">
+            <div class="col-md-4 mb-3">
+                <div class="feature-icon bg-primary text-white mb-3"><i class="fas fa-search"></i></div>
+                <h5 class="font-weight-bold text-gray-800">1. Aracınızı Seçin</h5>
+                <p class="text-muted">Şube ve tarih seçin, müsait araçları fiyatlarıyla birlikte anında görün.</p>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="feature-icon bg-success text-white mb-3"><i class="fas fa-calendar-check"></i></div>
+                <h5 class="font-weight-bold text-gray-800">2. Rezervasyon Yapın</h5>
+                <p class="text-muted">Ek hizmetleri ekleyin, toplam tutarı canlı görün ve rezervasyonu tamamlayın.</p>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="feature-icon bg-warning text-white mb-3"><i class="fas fa-key"></i></div>
+                <h5 class="font-weight-bold text-gray-800">3. Anahtarı Teslim Alın</h5>
+                <p class="text-muted">Onay sonrası şubeden ehliyetiniz ve kartınızla aracınızı teslim alın.</p>
+            </div>
+        </div>
+    </section>
+
+    <div class="row">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2"><div class="card-body">
+                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Araç</div>
+                <div class="h4 mb-0 font-weight-bold text-gray-800" id="statCars">-</div>
+            </div></div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2"><div class="card-body">
+                <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Şube</div>
+                <div class="h4 mb-0 font-weight-bold text-gray-800" id="statLocations">-</div>
+            </div></div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2"><div class="card-body">
+                <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Mutlu Müşteri</div>
+                <div class="h4 mb-0 font-weight-bold text-gray-800" id="statCustomers">-</div>
+            </div></div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2"><div class="card-body">
+                <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Yol Yardımı</div>
+                <div class="h4 mb-0 font-weight-bold text-gray-800">7/24</div>
+            </div></div>
+        </div>
+    </div>
+
+    <section class="mt-3 d-none" id="reviewSection">
+        <h2 class="h4 font-weight-bold text-gray-800 text-center mb-4">Müşterilerimiz Ne Diyor?</h2>
+        <div class="row" id="reviews"></div>
+    </section>
+</div>
+
+@section Scripts {
+<script>
+    (async () => {
+        try {
+            const d = await apiGet('/api/home');
+            document.getElementById('heroLocations').textContent = d.totalLocations;
+            document.getElementById('heroCars').textContent = d.totalCars;
+            document.getElementById('statCars').textContent = d.totalCars;
+            document.getElementById('statLocations').textContent = d.totalLocations;
+            document.getElementById('statCustomers').textContent = d.totalCustomers;
+
+            document.getElementById('searchLocation').innerHTML += d.locations.map(l => `<option value="${l.id}">${e(l.name)}</option>`).join('');
+
+            document.getElementById('categories').innerHTML = d.categories.map(c => `
+                <div class="col-6 col-md-4 col-lg mb-3">
+                    <a href="/Cars?categoryId=${c.id}" class="card shadow category-card text-center p-3 h-100 text-gray-800">
+                        <i class="fas ${e(c.icon)} fa-2x text-primary"></i>
+                        <div class="font-weight-bold mt-2">${e(c.name)}</div>
+                        <small class="text-muted">${c.carCount} araç${c.minPrice ? ' · ' + money(c.minPrice) + "'den" : ''}</small>
+                    </a>
+                </div>`).join('');
+
+            document.getElementById('featured').innerHTML = d.featuredCars.length
+                ? d.featuredCars.map(carCard).join('')
+                : '<div class="col-12 text-center text-muted">Henüz öne çıkan araç yok.</div>';
+
+            if (d.latestReviews.length) {
+                document.getElementById('reviewSection').classList.remove('d-none');
+                document.getElementById('reviews').innerHTML = d.latestReviews.map(r => `
+                    <div class="col-md-4 mb-3">
+                        <div class="card shadow h-100 p-4">
+                            <div class="mb-2">${stars(r.rating)}</div>
+                            <p class="font-italic">"${e(r.comment)}"</p>
+                            <small class="text-muted mt-auto">${e(r.userName)}, ${e(r.carName)}</small>
+                        </div>
+                    </div>`).join('');
+            }
+        } catch (err) {
+            document.getElementById('featured').innerHTML = `<div class="col-12"><div class="alert alert-danger">${e(err.message)}</div></div>`;
+        }
+    })();
+</script>
+}

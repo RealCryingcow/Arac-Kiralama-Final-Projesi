@@ -1,0 +1,146 @@
+@{
+    ViewData["Title"] = "Araç Detayı";
+    var minDate = DateTime.Today.AddDays(1).ToString("yyyy-MM-dd");
+}
+<div class="container mt-4" id="carPage">
+    <div class="text-center text-muted py-5"><i class="fas fa-spinner fa-spin"></i> Yükleniyor...</div>
+</div>
+
+<template id="bookingTemplate">
+    <form action="/Reservations/Create" method="get">
+        <input type="hidden" name="carId" value="@ViewBag.CarId" />
+        <div class="form-group">
+            <label class="small font-weight-bold">Alış Tarihi</label>
+            <input type="date" name="pickupDate" class="form-control" min="@minDate" data-pickup required />
+        </div>
+        <div class="form-group">
+            <label class="small font-weight-bold">İade Tarihi</label>
+            <input type="date" name="returnDate" class="form-control" min="@minDate" data-return required />
+        </div>
+        <button class="btn btn-primary btn-block"><i class="fas fa-calendar-check"></i> Hemen Kirala</button>
+    </form>
+</template>
+
+@section Scripts {
+<script>
+    const carId = @ViewBag.CarId;
+    const page = document.getElementById('carPage');
+
+    function spec(icon, text) {
+        return `<div class="col-4 col-md-2 text-center mb-3"><i class="fas ${icon} fa-lg text-primary"></i><div class="small mt-1">${e(text)}</div></div>`;
+    }
+
+    async function load() {
+        try {
+            const c = await apiGet('/api/cars/' + carId);
+            document.title = c.fullName + ' | RotaCar';
+            page.innerHTML = `
+            <nav><ol class="breadcrumb bg-transparent px-0 small">
+                <li class="breadcrumb-item"><a href="/">Ana Sayfa</a></li>
+                <li class="breadcrumb-item"><a href="/Cars">Araçlar</a></li>
+                <li class="breadcrumb-item active">${e(c.fullName)}</li></ol></nav>
+            <div class="row">
+                <div class="col-lg-8 mb-4">
+                    <div class="card shadow mb-4">
+                        <div class="text-center p-4" style="background:linear-gradient(180deg,#eaecf4,#fff)">
+                            <img src="${img(c.imageUrl)}" alt="" class="img-fluid" style="max-height:280px">
+                        </div>
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between flex-wrap">
+                                <div>
+                                    <span class="badge badge-dark mb-2">${e(c.categoryName)}</span>
+                                    <h1 class="h3 font-weight-bold text-gray-900 mb-0">${e(c.fullName)} <small class="text-muted">${c.year}</small></h1>
+                                    <small class="text-muted">veya benzeri · <i class="fas fa-map-marker-alt"></i> ${e(c.locationName)}</small>
+                                </div>
+                                ${c.reviewCount ? `<div class="text-right"><div class="h4 font-weight-bold mb-0">${c.rating} <i class="fas fa-star text-warning"></i></div><small class="text-muted">${c.reviewCount} değerlendirme</small></div>` : ''}
+                            </div>
+                            <hr>
+                            <div class="row">
+                                ${spec('fa-user-friends', c.seats + ' Koltuk')}
+                                ${spec('fa-door-open', c.doors + ' Kapı')}
+                                ${spec('fa-suitcase', c.luggageCount + ' Bavul')}
+                                ${spec('fa-cogs', c.transmission)}
+                                ${spec('fa-gas-pump', c.fuelType)}
+                                ${spec('fa-snowflake', c.hasAirConditioning ? 'Klimalı' : 'Klimasız')}
+                            </div>
+                            <hr>
+                            <h5 class="font-weight-bold text-gray-800">Araç Hakkında</h5>
+                            <p>${e(c.description)}</p>
+                            <h5 class="font-weight-bold text-gray-800 mt-4">Kiralama Şartları</h5>
+                            <ul class="list-unstyled mb-0">
+                                <li><i class="fas fa-id-badge text-primary mr-2"></i>Minimum sürücü yaşı: <strong>${c.minDriverAge}</strong></li>
+                                <li><i class="fas fa-id-card text-primary mr-2"></i>Minimum ehliyet süresi: <strong>${c.minLicenseYears} yıl</strong></li>
+                                <li><i class="fas fa-credit-card text-primary mr-2"></i>Depozito: <strong>${money(c.deposit)}</strong></li>
+                                <li><i class="fas fa-tachometer-alt text-primary mr-2"></i>Günlük km sınırı: <strong>500 km</strong></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="card shadow">
+                        <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-comments"></i> Müşteri Yorumları</h6></div>
+                        <div class="card-body">
+                            ${c.reviews.length ? c.reviews.map(r => `
+                                <div class="border-bottom pb-3 mb-3">
+                                    <div class="d-flex justify-content-between"><strong>${e(r.userName)}</strong><small class="text-muted">${dateText(r.createdAt, false)}</small></div>
+                                    <div class="small">${stars(r.rating)}</div>
+                                    <p class="mb-0 mt-1">${e(r.comment)}</p>
+                                </div>`).join('') : '<p class="text-muted">Bu araç için henüz yorum yapılmamış.</p>'}
+                            <div id="reviewArea"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="card shadow summary-card">
+                        <div class="card-body">
+                            <div class="price h3">${money(c.dailyPrice)} <small>/ gün</small></div>
+                            <small class="text-muted d-block mb-3">7+ gün %10, 30+ gün %20 indirim</small>
+                            <div id="booking"></div>
+                            <ul class="list-unstyled small text-muted mt-3 mb-0">
+                                <li><i class="fas fa-check text-success"></i> 24 saat öncesine kadar ücretsiz iptal</li>
+                                <li><i class="fas fa-check text-success"></i> Trafik sigortası ve kasko dahil</li>
+                                <li><i class="fas fa-check text-success"></i> 7/24 yol yardımı</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            ${c.similarCars.length ? `<h4 class="h5 font-weight-bold text-gray-800 mt-4 mb-3">Benzer Araçlar</h4><div class="row">${c.similarCars.map(carCard).join('')}</div>` : ''}`;
+
+            document.getElementById('booking').appendChild(document.getElementById('bookingTemplate').content.cloneNode(true));
+            renderReviewArea(c);
+        } catch (err) {
+            page.innerHTML = `<div class="alert alert-danger">${e(err.message)}</div>`;
+        }
+    }
+
+    function renderReviewArea(c) {
+        const area = document.getElementById('reviewArea');
+        if (c.canReview) {
+            let starsHtml = '';
+            for (let i = 5; i >= 1; i--) starsHtml += `<input type="radio" id="star${i}" name="rating" value="${i}" ${i === 5 ? 'checked' : ''}><label for="star${i}"><i class="fas fa-star"></i></label>`;
+            area.innerHTML = `
+                <form id="reviewForm" class="mt-3">
+                    <h6 class="font-weight-bold">Bu aracı değerlendirin</h6>
+                    <div class="star-input mb-2">${starsHtml}</div>
+                    <textarea name="comment" class="form-control mb-2" rows="3" placeholder="Deneyiminizi paylaşın (en az 10 karakter)" required minlength="10" maxlength="1000"></textarea>
+                    <button class="btn btn-primary btn-sm">Yorumu Gönder</button>
+                </form>`;
+            document.getElementById('reviewForm').addEventListener('submit', async ev => {
+                ev.preventDefault();
+                const f = ev.target;
+                try {
+                    const r = await apiPost('/api/reviews', { carId, rating: Number(f.rating.value), comment: f.comment.value });
+                    area.innerHTML = `<div class="alert alert-success small mb-0">${e(r.message)}</div>`;
+                } catch (err) {
+                    notify(err.message, 'danger');
+                }
+            });
+        } else if (c.alreadyReviewed) {
+            area.innerHTML = '<div class="alert alert-light small mb-0">Bu araç için yorumunuzu yaptınız. Teşekkürler!</div>';
+        } else if (API_TOKEN) {
+            area.innerHTML = '<div class="alert alert-light small mb-0">Kiralamasını tamamladığınız araçlara yorum yapabilirsiniz.</div>';
+        }
+    }
+
+    load();
+</script>
+}

@@ -1,0 +1,7 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+AracKiralamaAPI/wwwroot/uploads/*
+!AracKiralamaAPI/wwwroot/uploads/.gitkeep

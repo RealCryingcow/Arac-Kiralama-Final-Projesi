@@ -1,0 +1,110 @@
+@{
+    ViewData["Title"] = "Kategoriler";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+@section HeaderActions {
+    <button class="btn btn-primary btn-sm shadow-sm" id="newItem"><i class="fas fa-plus fa-sm text-white-50"></i> Yeni Kategori</button>
+}
+<div class="card shadow mb-4">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="thead-light"><tr><th>İkon</th><th>Ad</th><th>Açıklama</th><th>Araç</th><th>En Düşük Fiyat</th><th class="text-right">İşlem</th></tr></thead>
+            <tbody id="body"></tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="itemModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form class="modal-content" id="itemForm">
+            <div class="modal-header"><h5 class="modal-title" id="modalTitle"></h5><button type="button" class="close" data-dismiss="modal">&times;</button></div>
+            <div class="modal-body">
+                <input type="hidden" name="itemId" />
+                <div class="form-group"><label class="small font-weight-bold">Kategori Adı</label><input name="name" class="form-control" required maxlength="50" /></div>
+                <div class="form-group"><label class="small font-weight-bold">Açıklama</label><textarea name="description" class="form-control" rows="2" maxlength="250"></textarea></div>
+                <div class="form-group">
+                    <label class="small font-weight-bold">Font Awesome İkonu</label>
+                    <div class="input-group">
+                        <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-car" id="iconPreview"></i></span></div>
+                        <input name="icon" class="form-control" placeholder="fa-car" maxlength="50" />
+                    </div>
+                    <small class="text-muted">Örn: fa-car, fa-truck-monster, fa-gem, fa-piggy-bank, fa-shuttle-van</small>
+                </div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-secondary" data-dismiss="modal">Vazgeç</button><button class="btn btn-primary">Kaydet</button></div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const body = document.getElementById('body');
+    const form = document.getElementById('itemForm');
+    let items = [];
+
+    async function load() {
+        body.innerHTML = loadingRow(6);
+        try {
+            items = await apiGet('/api/categories');
+            body.innerHTML = items.length ? items.map(c => `
+                <tr>
+                    <td><i class="fas ${e(c.icon)} fa-lg text-primary"></i></td>
+                    <td class="font-weight-bold text-gray-800">${e(c.name)}</td>
+                    <td class="small text-muted">${e(c.description)}</td>
+                    <td><span class="badge badge-light border">${c.carCount}</span></td>
+                    <td>${c.minPrice ? money(c.minPrice) : '-'}</td>
+                    <td class="text-right text-nowrap">
+                        <button class="btn btn-sm btn-light" data-edit="${c.id}"><i class="fas fa-pen"></i></button>
+                        <button class="btn btn-sm btn-light text-danger" data-delete="${c.id}"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>`).join('') : emptyRow(6);
+        } catch (err) {
+            body.innerHTML = emptyRow(6, err.message);
+        }
+    }
+
+    function open(item) {
+        form.reset();
+        form.itemId.value = item?.id || '';
+        form.name.value = item?.name || '';
+        form.description.value = item?.description || '';
+        form.icon.value = item?.icon || 'fa-car';
+        document.getElementById('iconPreview').className = 'fas ' + form.icon.value;
+        document.getElementById('modalTitle').textContent = item ? 'Kategori Düzenle' : 'Yeni Kategori';
+        $('#itemModal').modal('show');
+    }
+
+    form.icon.addEventListener('input', () => document.getElementById('iconPreview').className = 'fas ' + form.icon.value);
+    document.getElementById('newItem').addEventListener('click', () => open(null));
+
+    body.addEventListener('click', async ev => {
+        const edit = ev.target.closest('[data-edit]');
+        const del = ev.target.closest('[data-delete]');
+        if (edit) open(items.find(x => x.id == edit.dataset.edit));
+        if (del && confirm('Kategori silinsin mi?')) {
+            try {
+                notify((await apiDelete('/api/categories/' + del.dataset.delete)).message);
+                load();
+            } catch (err) {
+                notify(err.message, 'danger');
+            }
+        }
+    });
+
+    form.addEventListener('submit', async ev => {
+        ev.preventDefault();
+        const id = form.itemId.value;
+        const data = { name: form.name.value, description: form.description.value, icon: form.icon.value };
+        try {
+            const r = id ? await apiPut('/api/categories/' + id, data) : await apiPost('/api/categories', data);
+            notify(r.message);
+            $('#itemModal').modal('hide');
+            load();
+        } catch (err) {
+            notify(err.message, 'danger');
+        }
+    });
+
+    load();
+</script>
+}

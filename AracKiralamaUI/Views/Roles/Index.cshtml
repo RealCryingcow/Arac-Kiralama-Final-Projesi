@@ -1,0 +1,105 @@
+@{
+    ViewData["Title"] = "Rol Yönetimi";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+@section HeaderActions {
+    <button class="btn btn-primary btn-sm shadow-sm" id="newItem"><i class="fas fa-plus fa-sm text-white-50"></i> Yeni Rol</button>
+}
+<div class="card shadow mb-4">
+    <div class="card-header py-3 small text-muted">Kullanıcılara rol atamak için <a href="/Users">Kullanıcılar</a> sayfasını kullanın.</div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="thead-light"><tr><th>Rol</th><th>Açıklama</th><th>Kullanıcı</th><th>Tür</th><th class="text-right">İşlem</th></tr></thead>
+            <tbody id="body"></tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="itemModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form class="modal-content" id="itemForm">
+            <div class="modal-header"><h5 class="modal-title" id="modalTitle"></h5><button type="button" class="close" data-dismiss="modal">&times;</button></div>
+            <div class="modal-body">
+                <input type="hidden" name="itemId" />
+                <div class="form-group">
+                    <label class="small font-weight-bold">Rol Adı</label>
+                    <input name="roleName" class="form-control" required maxlength="50" pattern="[A-Za-zÇĞİÖŞÜçğıöşü0-9_]+" title="Boşluk ve özel karakter kullanmayın" />
+                    <small class="text-muted d-none" id="systemNote">Sistem rolünün adı değiştirilemez.</small>
+                </div>
+                <div class="form-group"><label class="small font-weight-bold">Açıklama</label><textarea name="description" class="form-control" rows="2" maxlength="250"></textarea></div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-secondary" data-dismiss="modal">Vazgeç</button><button class="btn btn-primary">Kaydet</button></div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const body = document.getElementById('body');
+    const form = document.getElementById('itemForm');
+    let items = [];
+
+    async function load() {
+        body.innerHTML = loadingRow(5);
+        try {
+            items = await apiGet('/api/roles');
+            body.innerHTML = items.map(r => `
+                <tr>
+                    <td class="font-weight-bold text-gray-800"><i class="fas fa-user-shield text-primary"></i> ${e(r.name)}</td>
+                    <td class="small text-muted">${e(r.description)}</td>
+                    <td><a href="/Users?role=${encodeURIComponent(r.name)}" class="badge badge-light border">${r.userCount} kullanıcı</a></td>
+                    <td>${r.isSystem ? '<span class="badge badge-dark">Sistem</span>' : '<span class="badge badge-info">Özel</span>'}</td>
+                    <td class="text-right text-nowrap">
+                        <button class="btn btn-sm btn-light" data-edit="${e(r.id)}"><i class="fas fa-pen"></i></button>
+                        ${r.isSystem ? '' : `<button class="btn btn-sm btn-light text-danger" data-delete="${e(r.id)}"><i class="fas fa-trash"></i></button>`}
+                    </td>
+                </tr>`).join('');
+        } catch (err) {
+            body.innerHTML = emptyRow(5, err.message);
+        }
+    }
+
+    function open(item) {
+        form.reset();
+        form.itemId.value = item?.id || '';
+        form.roleName.value = item?.name || '';
+        form.description.value = item?.description || '';
+        form.roleName.readOnly = !!item?.isSystem;
+        document.getElementById('systemNote').classList.toggle('d-none', !item?.isSystem);
+        document.getElementById('modalTitle').textContent = item ? 'Rol Düzenle' : 'Yeni Rol';
+        $('#itemModal').modal('show');
+    }
+
+    document.getElementById('newItem').addEventListener('click', () => open(null));
+
+    body.addEventListener('click', async ev => {
+        const edit = ev.target.closest('[data-edit]');
+        const del = ev.target.closest('[data-delete]');
+        if (edit) open(items.find(x => x.id === edit.dataset.edit));
+        if (del && confirm('Rol silinsin mi?')) {
+            try {
+                notify((await apiDelete('/api/roles/' + del.dataset.delete)).message);
+                load();
+            } catch (err) {
+                notify(err.message, 'danger');
+            }
+        }
+    });
+
+    form.addEventListener('submit', async ev => {
+        ev.preventDefault();
+        const id = form.itemId.value;
+        const data = { name: form.roleName.value, description: form.description.value };
+        try {
+            const r = id ? await apiPut('/api/roles/' + id, data) : await apiPost('/api/roles', data);
+            notify(r.message);
+            $('#itemModal').modal('hide');
+            load();
+        } catch (err) {
+            notify(err.message, 'danger');
+        }
+    });
+
+    load();
+</script>
+}

@@ -1,0 +1,50 @@
+@{
+    ViewData["Title"] = "Rezervasyon Detayı";
+}
+<div class="container mt-4" style="max-width:860px">
+    <a href="/Reservations/My" class="small"><i class="fas fa-arrow-left"></i> Rezervasyonlarım</a>
+    <div id="created" class="alert alert-success mt-3 d-none"><i class="fas fa-check-circle"></i> Rezervasyonunuz alındı! Talebiniz ekibimize anında iletildi.</div>
+    <div class="card shadow mt-3"><div class="card-body" id="detail"><div class="text-center text-muted py-5"><i class="fas fa-spinner fa-spin"></i></div></div></div>
+</div>
+
+@section Scripts {
+<script>
+    if (new URLSearchParams(location.search).get('created')) document.getElementById('created').classList.remove('d-none');
+
+    (async () => {
+        const box = document.getElementById('detail');
+        try {
+            const r = await apiGet('/api/reservations/my/@ViewBag.Id');
+            const extras = [r.childSeat ? 'Çocuk koltuğu' : null, r.extraDriver ? 'Ek sürücü' : null, r.fullInsurance ? 'Tam kasko' : null].filter(Boolean).join(', ');
+            box.innerHTML = `
+                <div class="d-flex justify-content-between flex-wrap">
+                    <div><h4 class="font-weight-bold text-gray-800 mb-0">${e(r.reservationNo)}</h4><small class="text-muted">Oluşturulma: ${dateText(r.createdAt)}</small></div>
+                    <div class="h5">${statusBadge(r.status)}</div>
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <h6 class="font-weight-bold">Araç</h6>
+                        <img src="${img(r.carImage)}" style="width:160px" alt="">
+                        <div>${e(r.carName)} (${e(r.categoryName)})</div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <h6 class="font-weight-bold">Alış</h6><p>${dateText(r.pickupDate)}<br><small class="text-muted">${e(r.pickupLocation)}</small></p>
+                        <h6 class="font-weight-bold">İade</h6><p class="mb-0">${dateText(r.returnDate)}<br><small class="text-muted">${e(r.returnLocation)}</small></p>
+                    </div>
+                </div>
+                <hr>
+                <h6 class="font-weight-bold">Ücret Detayı</h6>
+                <div class="summary-row"><span>${r.totalDays} gün × ${money(r.dailyPrice)}</span><span>${money(r.dailyPrice * r.totalDays)}</span></div>
+                ${r.discount > 0 ? `<div class="summary-row text-success"><span>Uzun dönem indirimi</span><span>-${money(r.discount)}</span></div>` : ''}
+                ${r.extrasPrice > 0 ? `<div class="summary-row"><span>Ek hizmetler (${e(extras)})</span><span>${money(r.extrasPrice)}</span></div>` : ''}
+                ${r.dropOffFee > 0 ? `<div class="summary-row"><span>Tek yön ücreti</span><span>${money(r.dropOffFee)}</span></div>` : ''}
+                <div class="summary-row summary-total"><span>Toplam</span><span>${money(r.totalPrice)}</span></div>
+                ${r.note ? `<div class="mt-3"><strong>Notunuz:</strong> ${e(r.note)}</div>` : ''}
+                ${r.adminNote ? `<div class="alert alert-info mt-3 mb-0"><strong>Şube notu:</strong> ${e(r.adminNote)}</div>` : ''}`;
+        } catch (err) {
+            box.innerHTML = `<div class="alert alert-danger mb-0">${e(err.message)}</div>`;
+        }
+    })();
+</script>
+}

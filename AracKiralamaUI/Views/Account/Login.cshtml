@@ -1,0 +1,78 @@
+@model LoginViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Giriş Yap | RotaCar</title>
+    <link href="~/sbadmin/vendor/fontawesome-free/css/all.min.css" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css?family=Nunito:300,400,600,700,800,900" rel="stylesheet" />
+    <link href="~/sbadmin/css/sb-admin-2.min.css" rel="stylesheet" />
+</head>
+<body class="bg-gradient-primary">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-xl-10 col-lg-12 col-md-9">
+                <div class="card o-hidden border-0 shadow-lg my-5">
+                    <div class="card-body p-0">
+                        <div class="row">
+                            <div class="col-lg-6 d-none d-lg-flex align-items-center justify-content-center bg-light">
+                                <div class="text-center p-5">
+                                    <i class="fas fa-car-side fa-5x text-primary mb-3"></i>
+                                    <h4 class="font-weight-bold text-gray-800">RotaCar</h4>
+                                    <p class="text-gray-600 small">Havalimanı şubelerinden anında araç kiralama</p>
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <div class="p-5">
+                                    <div class="text-center">
+                                        <h1 class="h4 text-gray-900 mb-4">Tekrar Hoş Geldiniz!</h1>
+                                    </div>
+                                    @if (ViewBag.Info != null)
+                                    {
+                                        <div class="alert alert-info small">@ViewBag.Info</div>
+                                    }
+                                    <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+                                    <form class="user" asp-action="Login" method="post">
+                                        <input type="hidden" asp-for="ReturnUrl" />
+                                        <div class="form-group">
+                                            <input asp-for="Email" class="form-control form-control-user" placeholder="E-posta adresi" autofocus />
+                                            <span asp-validation-for="Email" class="small text-danger"></span>
+                                        </div>
+                                        <div class="form-group">
+                                            <input asp-for="Password" class="form-control form-control-user" placeholder="Şifre" />
+                                            <span asp-validation-for="Password" class="small text-danger"></span>
+                                        </div>
+                                        <div class="form-group">
+                                            <div class="custom-control custom-checkbox small">
+                                                <input asp-for="RememberMe" class="custom-control-input" />
+                                                <label asp-for="RememberMe" class="custom-control-label">Beni hatırla</label>
+                                            </div>
+                                        </div>
+                                        <button class="btn btn-primary btn-user btn-block">Giriş Yap</button>
+                                    </form>
+                                    <hr />
+                                    <div class="small text-gray-600">
+                                        <strong>Deneme hesapları</strong><br />
+                                        admin@@arackiralama.com / Admin123!<br />
+                                        personel@@arackiralama.com / Personel123!<br />
+                                        uye@@arackiralama.com / Uye123!
+                                    </div>
+                                    <hr />
+                                    <div class="text-center"><a class="small" asp-action="Register">Hesabınız yok mu? Üye olun</a></div>
+                                    <div class="text-center"><a class="small" asp-controller="Home" asp-action="Index">Ana sayfaya dön</a></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="~/sbadmin/vendor/jquery/jquery.min.js"></script>
+    <script src="~/sbadmin/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

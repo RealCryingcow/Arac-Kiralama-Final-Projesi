@@ -1,0 +1,13 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = "Hata";
+}
+<div class="container text-center py-5">
+    <div class="error mx-auto" data-text="500">500</div>
+    <p class="lead text-gray-800 mb-4">Beklenmeyen bir hata oluştu</p>
+    @if (Model?.ShowRequestId == true)
+    {
+        <p class="small text-gray-500">İstek No: @Model.RequestId</p>
+    }
+    <a asp-controller="Home" asp-action="Index">&larr; Ana sayfaya dön</a>
+</div>

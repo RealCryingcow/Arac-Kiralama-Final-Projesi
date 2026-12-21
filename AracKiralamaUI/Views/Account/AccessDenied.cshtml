@@ -1,0 +1,9 @@
+@{
+    ViewData["Title"] = "Yetkisiz Erişim";
+}
+<div class="container text-center py-5">
+    <div class="error mx-auto" data-text="403">403</div>
+    <p class="lead text-gray-800 mb-4">Bu sayfaya erişim yetkiniz yok</p>
+    <p class="text-gray-500 mb-4">Bu bölüm yalnızca yetkili kullanıcılar içindir.</p>
+    <a asp-controller="Home" asp-action="Index">&larr; Ana sayfaya dön</a>
+</div>

@@ -1,0 +1,60 @@
+@{
+    ViewData["Title"] = "Rezervasyonlarım";
+}
+<div class="container mt-4">
+    <h1 class="h3 font-weight-bold text-gray-800 mb-4"><i class="fas fa-calendar-check text-primary"></i> Rezervasyonlarım</h1>
+    <div id="list"><div class="text-center text-muted py-5"><i class="fas fa-spinner fa-spin"></i> Yükleniyor...</div></div>
+</div>
+
+@section Scripts {
+<script>
+    const list = document.getElementById('list');
+
+    async function load() {
+        try {
+            const items = await apiGet('/api/reservations/my');
+            if (!items.length) {
+                list.innerHTML = `<div class="card shadow p-5 text-center"><i class="far fa-calendar-times fa-3x text-gray-300"></i>
+                    <h5 class="mt-3">Henüz rezervasyonunuz yok</h5><a href="/Cars" class="btn btn-primary mt-2 mx-auto">Araçlara Göz At</a></div>`;
+                return;
+            }
+            list.innerHTML = items.map(r => `
+                <div class="card shadow mb-3"><div class="card-body d-flex flex-wrap align-items-center">
+                    <img src="${img(r.carImage)}" style="width:120px" class="mr-3" alt="">
+                    <div class="flex-grow-1">
+                        <div><strong class="text-gray-800">${e(r.carName)}</strong> ${statusBadge(r.status)}</div>
+                        <small class="text-muted">No: ${e(r.reservationNo)} · ${r.totalDays} gün</small>
+                        <div class="small mt-1">
+                            <i class="fas fa-sign-out-alt text-primary"></i> ${dateText(r.pickupDate)}, ${e(r.pickupLocation)}<br>
+                            <i class="fas fa-sign-in-alt text-primary"></i> ${dateText(r.returnDate)}, ${e(r.returnLocation)}
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="price">${money(r.totalPrice)}</div>
+                        <div class="mt-2">
+                            <a href="/Reservations/Detail/${r.id}" class="btn btn-sm btn-light">Detay</a>
+                            ${r.canCancel ? `<button class="btn btn-sm btn-outline-danger" data-cancel="${r.id}">İptal Et</button>` : ''}
+                            ${r.status === 'Tamamlandi' ? `<a href="/Cars/Details/${r.carId}" class="btn btn-sm btn-outline-primary"><i class="far fa-star"></i> Değerlendir</a>` : ''}
+                        </div>
+                    </div>
+                </div></div>`).join('');
+        } catch (err) {
+            list.innerHTML = `<div class="alert alert-danger">${e(err.message)}</div>`;
+        }
+    }
+
+    list.addEventListener('click', async ev => {
+        const btn = ev.target.closest('[data-cancel]');
+        if (!btn || !confirm('Rezervasyonu iptal etmek istediğinize emin misiniz?')) return;
+        try {
+            const r = await apiPost(`/api/reservations/${btn.dataset.cancel}/cancel`);
+            notify(r.message);
+            load();
+        } catch (err) {
+            notify(err.message, 'danger');
+        }
+    });
+
+    load();
+</script>
+}

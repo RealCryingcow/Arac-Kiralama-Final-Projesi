@@ -1,0 +1,91 @@
+@model RegisterViewModel
+@{
+    Layout = null;
+    var maxBirth = DateTime.Today.AddYears(-18).ToString("yyyy-MM-dd");
+    var today = DateTime.Today.ToString("yyyy-MM-dd");
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Üye Ol | RotaCar</title>
+    <link href="~/sbadmin/vendor/fontawesome-free/css/all.min.css" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css?family=Nunito:300,400,600,700,800,900" rel="stylesheet" />
+    <link href="~/sbadmin/css/sb-admin-2.min.css" rel="stylesheet" />
+</head>
+<body class="bg-gradient-primary">
+    <div class="container">
+        <div class="card o-hidden border-0 shadow-lg my-5">
+            <div class="card-body p-0">
+                <div class="row">
+                    <div class="col-lg-5 d-none d-lg-flex align-items-center justify-content-center bg-light">
+                        <div class="text-center p-5">
+                            <i class="fas fa-id-card fa-5x text-primary mb-3"></i>
+                            <p class="text-gray-600 small">Ehliyet bilgileriniz, aracın yaş ve ehliyet şartlarını kontrol etmek için kullanılır.</p>
+                        </div>
+                    </div>
+                    <div class="col-lg-7">
+                        <div class="p-5">
+                            <div class="text-center">
+                                <h1 class="h4 text-gray-900 mb-4">Hesap Oluşturun</h1>
+                            </div>
+                            <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+                            <form class="user" asp-action="Register" method="post">
+                                <div class="form-group row">
+                                    <div class="col-sm-6 mb-3 mb-sm-0">
+                                        <input asp-for="FullName" class="form-control form-control-user" placeholder="Ad Soyad" />
+                                        <span asp-validation-for="FullName" class="small text-danger"></span>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <input asp-for="PhoneNumber" class="form-control form-control-user" placeholder="Telefon (05xx...)" />
+                                        <span asp-validation-for="PhoneNumber" class="small text-danger"></span>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <input asp-for="Email" class="form-control form-control-user" placeholder="E-posta adresi" />
+                                    <span asp-validation-for="Email" class="small text-danger"></span>
+                                </div>
+                                <div class="form-group row">
+                                    <div class="col-sm-6 mb-3 mb-sm-0">
+                                        <label class="small text-gray-600 ml-3 mb-0">Doğum Tarihi</label>
+                                        <input asp-for="BirthDate" class="form-control form-control-user" max="@maxBirth" />
+                                        <span asp-validation-for="BirthDate" class="small text-danger"></span>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label class="small text-gray-600 ml-3 mb-0">Ehliyet Alış Tarihi</label>
+                                        <input asp-for="LicenseDate" class="form-control form-control-user" max="@today" />
+                                        <span asp-validation-for="LicenseDate" class="small text-danger"></span>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <input asp-for="DriverLicenseNo" class="form-control form-control-user" placeholder="Ehliyet No (isteğe bağlı)" />
+                                </div>
+                                <div class="form-group row">
+                                    <div class="col-sm-6 mb-3 mb-sm-0">
+                                        <input asp-for="Password" class="form-control form-control-user" placeholder="Şifre (en az 6, bir rakam)" />
+                                        <span asp-validation-for="Password" class="small text-danger"></span>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <input asp-for="ConfirmPassword" class="form-control form-control-user" placeholder="Şifre Tekrar" />
+                                        <span asp-validation-for="ConfirmPassword" class="small text-danger"></span>
+                                    </div>
+                                </div>
+                                <div class="custom-control custom-checkbox small mb-3">
+                                    <input type="checkbox" class="custom-control-input" id="terms" required />
+                                    <label class="custom-control-label" for="terms"><a asp-controller="Home" asp-action="Terms" target="_blank">Kiralama koşullarını</a> kabul ediyorum</label>
+                                </div>
+                                <button class="btn btn-primary btn-user btn-block">Üye Ol</button>
+                            </form>
+                            <hr />
+                            <div class="text-center"><a class="small" asp-action="Login">Zaten hesabınız var mı? Giriş yapın</a></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="~/sbadmin/vendor/jquery/jquery.min.js"></script>
+    <script src="~/sbadmin/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

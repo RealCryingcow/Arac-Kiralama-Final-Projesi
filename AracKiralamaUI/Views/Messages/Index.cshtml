@@ -1,0 +1,95 @@
+@{
+    ViewData["Title"] = "İletişim Mesajları";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <ul class="nav nav-pills small" id="tabs">
+            <li class="nav-item"><a class="nav-link active" href="#" data-unread="false">Tümü</a></li>
+            <li class="nav-item"><a class="nav-link" href="#" data-unread="true">Okunmamış</a></li>
+        </ul>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="thead-light"><tr><th></th><th>Gönderen</th><th>Konu</th><th>Tarih</th><th class="text-right">İşlem</th></tr></thead>
+            <tbody id="body"></tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="msgModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title" id="msgTitle"></h5><button type="button" class="close" data-dismiss="modal">&times;</button></div>
+            <div class="modal-body">
+                <div class="small text-muted mb-3" id="msgMeta"></div>
+                <div class="bg-light rounded p-3" style="white-space:pre-wrap" id="msgText"></div>
+            </div>
+            <div class="modal-footer"><a class="btn btn-primary" id="msgReply"><i class="fas fa-reply"></i> E-posta ile Yanıtla</a><button type="button" class="btn btn-secondary" data-dismiss="modal">Kapat</button></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const body = document.getElementById('body');
+    let unreadOnly = false;
+
+    async function load() {
+        body.innerHTML = loadingRow(5);
+        try {
+            const list = await apiGet('/api/messages?unread=' + unreadOnly);
+            body.innerHTML = list.length ? list.map(m => `
+                <tr class="${m.isRead ? '' : 'font-weight-bold'}">
+                    <td>${toggleButton('/api/messages/' + m.id + '/toggle-read', m.isRead, 'Okundu', 'Yeni', 'btn-light', 'btn-warning')}</td>
+                    <td>${e(m.name)}<br><small class="text-muted font-weight-normal">${e(m.email)}</small></td>
+                    <td><a href="#" data-open="${m.id}" class="text-gray-800">${e(m.subject)}</a></td>
+                    <td class="small font-weight-normal">${dateText(m.createdAt)}</td>
+                    <td class="text-right text-nowrap">
+                        <button class="btn btn-sm btn-light" data-open="${m.id}"><i class="fas fa-eye"></i></button>
+                        <button class="btn btn-sm btn-light text-danger" data-delete="${m.id}"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>`).join('') : emptyRow(5, 'Mesaj yok');
+        } catch (err) {
+            body.innerHTML = emptyRow(5, err.message);
+        }
+    }
+
+    body.addEventListener('click', async ev => {
+        const openBtn = ev.target.closest('[data-open]');
+        const del = ev.target.closest('[data-delete]');
+        try {
+            if (openBtn) {
+                ev.preventDefault();
+                const m = await apiGet('/api/messages/' + openBtn.dataset.open);
+                document.getElementById('msgTitle').textContent = m.subject;
+                document.getElementById('msgMeta').textContent = `${m.name} (${m.email}) · ${dateText(m.createdAt)}`;
+                document.getElementById('msgText').textContent = m.message;
+                document.getElementById('msgReply').href = 'mailto:' + m.email + '?subject=' + encodeURIComponent('Re: ' + m.subject);
+                $('#msgModal').modal('show');
+                load();
+                refreshStats();
+            }
+            if (del && confirm('Mesaj silinsin mi?')) {
+                notify((await apiDelete('/api/messages/' + del.dataset.delete)).message);
+                load();
+            }
+        } catch (err) {
+            notify(err.message, 'danger');
+        }
+    });
+
+    document.getElementById('tabs').addEventListener('click', ev => {
+        const a = ev.target.closest('[data-unread]');
+        if (!a) return;
+        ev.preventDefault();
+        document.querySelectorAll('#tabs .nav-link').forEach(x => x.classList.remove('active'));
+        a.classList.add('active');
+        unreadOnly = a.dataset.unread === 'true';
+        load();
+    });
+
+    document.addEventListener('hub:newMessage', () => load());
+    load();
+</script>
+}

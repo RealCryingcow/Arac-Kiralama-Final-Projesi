@@ -1,0 +1,196 @@
+@{
+    ViewData["Title"] = "Gösterge Paneli";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+<div class="row">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-warning shadow h-100 py-2"><div class="card-body"><div class="row no-gutters align-items-center">
+            <div class="col mr-2">
+                <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Onay Bekleyen</div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800" data-stat="pendingReservations">-</div>
+            </div>
+            <div class="col-auto"><i class="fas fa-hourglass-half fa-2x text-gray-300"></i></div>
+        </div></div></div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-info shadow h-100 py-2"><div class="card-body"><div class="row no-gutters align-items-center">
+            <div class="col mr-2">
+                <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Kirada Olan Araç</div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800" data-stat="activeRentals">-</div>
+                <small class="text-muted"><span data-stat="activeCars">-</span> / <span data-stat="totalCars">-</span> araç yayında</small>
+            </div>
+            <div class="col-auto"><i class="fas fa-key fa-2x text-gray-300"></i></div>
+        </div></div></div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-success shadow h-100 py-2"><div class="card-body"><div class="row no-gutters align-items-center">
+            <div class="col mr-2">
+                <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Bu Ay Ciro</div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800" data-stat="monthRevenue" data-money>-</div>
+                <small class="text-muted">Toplam: <span data-stat="totalRevenue" data-money>-</span></small>
+            </div>
+            <div class="col-auto"><i class="fas fa-lira-sign fa-2x text-gray-300"></i></div>
+        </div></div></div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2"><div class="card-body"><div class="row no-gutters align-items-center">
+            <div class="col mr-2">
+                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Kayıtlı Üye</div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800" data-stat="totalUsers">-</div>
+                <small class="text-muted"><span data-stat="unreadMessages">-</span> okunmamış mesaj · <span data-stat="pendingReviews">-</span> yorum</small>
+            </div>
+            <div class="col-auto"><i class="fas fa-users fa-2x text-gray-300"></i></div>
+        </div></div></div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-xl-8 col-lg-7 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary">Son 6 Ay Ciro ve Rezervasyon</h6></div>
+            <div class="card-body"><div style="height:300px"><canvas id="revenueChart"></canvas></div></div>
+        </div>
+    </div>
+    <div class="col-xl-4 col-lg-5 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary">Sınıflara Göre Kiralama</h6></div>
+            <div class="card-body"><div style="height:300px"><canvas id="categoryChart"></canvas></div></div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-xl-8 mb-4">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-primary">Son Rezervasyonlar</h6>
+                <a href="/AdminReservations" class="small">Tümü</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="thead-light"><tr><th>No</th><th>Müşteri</th><th>Araç</th><th>Alış</th><th>Tutar</th><th>Durum</th></tr></thead>
+                    <tbody id="recentBody"></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-6 mb-4">
+                <div class="card shadow h-100">
+                    <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-sign-out-alt"></i> Bugün Teslim Edilecek</h6></div>
+                    <div class="card-body small" id="todayPickups"></div>
+                </div>
+            </div>
+            <div class="col-md-6 mb-4">
+                <div class="card shadow h-100">
+                    <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-sign-in-alt"></i> Bugün İade Alınacak</h6></div>
+                    <div class="card-body small" id="todayReturns"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-4 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-danger"><i class="fas fa-broadcast-tower"></i> Canlı Akış</h6>
+                <span class="badge badge-success">SignalR</span>
+            </div>
+            <div class="card-body">
+                <p class="small text-muted">Sitede yapılan rezervasyon, mesaj ve üyelikler sayfa yenilenmeden burada görünür.</p>
+                <div class="live-feed" id="liveFeed"><div class="small text-muted" id="feedEmpty">Bekleniyor...</div></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script src="~/sbadmin/vendor/chart.js/Chart.min.js"></script>
+<script>
+    Chart.defaults.global.defaultFontFamily = 'Nunito';
+    Chart.defaults.global.defaultFontColor = '#858796';
+    let revenueChart, categoryChart;
+
+    async function loadCharts() {
+        try {
+            const d = await apiGet('/api/dashboard/charts');
+            if (revenueChart) revenueChart.destroy();
+            if (categoryChart) categoryChart.destroy();
+            revenueChart = new Chart(document.getElementById('revenueChart'), {
+                type: 'bar',
+                data: {
+                    labels: d.labels,
+                    datasets: [
+                        { label: 'Ciro (₺)', data: d.revenue, backgroundColor: 'rgba(78,115,223,.8)', yAxisID: 'y-revenue' },
+                        { label: 'Rezervasyon', data: d.counts, type: 'line', borderColor: '#1cc88a', backgroundColor: 'transparent', pointBackgroundColor: '#1cc88a', yAxisID: 'y-count' }
+                    ]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    legend: { position: 'bottom' },
+                    scales: {
+                        yAxes: [
+                            { id: 'y-revenue', position: 'left', ticks: { beginAtZero: true, callback: v => money(v) } },
+                            { id: 'y-count', position: 'right', gridLines: { drawOnChartArea: false }, ticks: { beginAtZero: true, precision: 0 } }
+                        ]
+                    },
+                    tooltips: { callbacks: { label: (item, data) => item.datasetIndex === 0 ? money(item.yLabel) : item.yLabel + ' rezervasyon' } }
+                }
+            });
+            categoryChart = new Chart(document.getElementById('categoryChart'), {
+                type: 'doughnut',
+                data: { labels: d.categories, datasets: [{ data: d.categoryCounts, backgroundColor: ['#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b', '#858796'] }] },
+                options: { maintainAspectRatio: false, legend: { position: 'bottom' }, cutoutPercentage: 65 }
+            });
+        } catch (err) {
+            notify(err.message, 'danger');
+        }
+    }
+
+    function recentRow(r, isNew) {
+        return `<tr class="${isNew ? 'flash' : ''}">
+            <td><a href="/AdminReservations?id=${r.id}" class="font-weight-bold">${e(r.reservationNo)}</a></td>
+            <td>${e(r.customerName)}</td><td>${e(r.carName)}</td><td class="small">${dateText(r.pickupDate)}</td>
+            <td>${money(r.totalPrice)}</td><td data-res-badge="${r.id}">${statusBadge(r.status)}</td></tr>`;
+    }
+
+    async function loadTables() {
+        try {
+            const [recent, today] = await Promise.all([apiGet('/api/reservations?take=8'), apiGet('/api/reservations/today')]);
+            document.getElementById('recentBody').innerHTML = recent.length ? recent.map(r => recentRow(r)).join('') : emptyRow(6, 'Henüz rezervasyon yok');
+            const line = (r, date, loc) => `<div class="border-bottom py-1">${new Date(date).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })} · <strong>${e(r.carPlate)}</strong> · ${e(r.customerName)} <span class="text-muted">(${e(loc)})</span></div>`;
+            document.getElementById('todayPickups').innerHTML = today.pickups.length ? today.pickups.map(r => line(r, r.pickupDate, r.pickupLocation)).join('') : '<span class="text-muted">Bugün teslim yok.</span>';
+            document.getElementById('todayReturns').innerHTML = today.returns.length ? today.returns.map(r => line(r, r.returnDate, r.returnLocation)).join('') : '<span class="text-muted">Bugün iade yok.</span>';
+        } catch (err) {
+            notify(err.message, 'danger');
+        }
+    }
+
+    function feed(html) {
+        document.getElementById('feedEmpty')?.remove();
+        const div = document.createElement('div');
+        div.className = 'item small flash';
+        div.innerHTML = html;
+        document.getElementById('liveFeed').prepend(div);
+    }
+
+    document.addEventListener('hub:newReservation', ev => {
+        const r = ev.detail;
+        document.querySelector('#recentBody td[colspan]')?.parentElement.remove();
+        document.getElementById('recentBody').insertAdjacentHTML('afterbegin', recentRow(r, true));
+        feed(`<strong>${new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</strong> · Yeni rezervasyon <b>${e(r.reservationNo)}</b><br>${e(r.customerName)} — ${e(r.carName)} (${money(r.totalPrice)})`);
+        loadCharts();
+    });
+    document.addEventListener('hub:statusChanged', ev => {
+        const r = ev.detail;
+        feed(`<strong>${e(r.time)}</strong> · ${e(r.no)} → ${e((STATUS[r.status] || {}).text || r.status)} (${e(r.by)})`);
+        loadCharts();
+        loadTables();
+    });
+    document.addEventListener('hub:newMessage', ev => feed(`<strong>${e(ev.detail.time)}</strong> · ${e(ev.detail.name)} mesaj gönderdi: ${e(ev.detail.subject)}`));
+    document.addEventListener('hub:newUser', ev => feed(`<strong>${e(ev.detail.time)}</strong> · Yeni üye: ${e(ev.detail.name)}`));
+    document.addEventListener('hub:newReview', ev => feed(`<strong>${e(ev.detail.time)}</strong> · ${e(ev.detail.car)} için ${ev.detail.rating} yıldızlı yorum`));
+    document.addEventListener('hub:carUpdated', ev => feed(`<strong>${new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</strong> · ${e(ev.detail.name)} ${e(ev.detail.action)}`));
+
+    loadCharts();
+    loadTables();
+</script>
+}

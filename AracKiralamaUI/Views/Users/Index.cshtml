@@ -1,0 +1,124 @@
+@{
+    ViewData["Title"] = "Kullanıcılar";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <form id="searchForm" class="form-inline">
+            <input name="search" class="form-control form-control-sm mr-2 mb-1" placeholder="Ad veya e-posta..." />
+            <select name="role" id="roleFilter" class="form-control form-control-sm mr-2 mb-1"><option value="">Tüm roller</option></select>
+            <button class="btn btn-sm btn-primary mb-1"><i class="fas fa-search"></i></button>
+            <span class="ml-auto small text-muted" id="userCount"></span>
+        </form>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="thead-light"><tr><th>Kullanıcı</th><th>Telefon</th><th>Kayıt</th><th>Roller</th><th>Rezervasyon</th><th>Hesap</th><th class="text-right">İşlem</th></tr></thead>
+            <tbody id="body"></tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="roleModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form class="modal-content" id="roleForm">
+            <div class="modal-header"><h5 class="modal-title">Rol Ataması</h5><button type="button" class="close" data-dismiss="modal">&times;</button></div>
+            <div class="modal-body">
+                <input type="hidden" name="userId" />
+                <h6 class="font-weight-bold mb-0" id="roleUserName"></h6>
+                <p class="small text-muted" id="roleUserEmail"></p>
+                <div class="list-group" id="roleChecks"></div>
+                <div class="alert alert-light small mt-3 mb-0"><strong>Admin</strong>: tüm panel · <strong>Personel</strong>: rezervasyon, mesaj, yorum · <strong>Uye</strong>: sitede kiralama</div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-secondary" data-dismiss="modal">Vazgeç</button><button class="btn btn-primary">Kaydet</button></div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const body = document.getElementById('body');
+    const searchForm = document.getElementById('searchForm');
+    const roleForm = document.getElementById('roleForm');
+    let users = [];
+    let roles = [];
+
+    function roleBadge(r) {
+        const cls = r === 'Admin' ? 'badge-danger' : r === 'Personel' ? 'badge-primary' : 'badge-secondary';
+        return `<span class="badge ${cls} mr-1">${e(r)}</span>`;
+    }
+
+    async function load() {
+        body.innerHTML = loadingRow(7);
+        try {
+            users = await apiGet('/api/users?' + new URLSearchParams(new FormData(searchForm)).toString());
+            document.getElementById('userCount').textContent = users.length + ' kullanıcı';
+            body.innerHTML = users.length ? users.map(u => `
+                <tr>
+                    <td><div class="font-weight-bold text-gray-800">${e(u.fullName)}</div><small class="text-muted">${e(u.email)}</small></td>
+                    <td class="small">${e(u.phoneNumber)}</td>
+                    <td class="small">${dateText(u.createdAt, false)}</td>
+                    <td>${u.roles.length ? u.roles.map(roleBadge).join('') : '<span class="text-muted small">-</span>'}</td>
+                    <td>${u.reservationCount}</td>
+                    <td>${toggleButton('/api/users/' + u.id + '/toggle-lock', u.isLocked, 'Askıda', 'Aktif', 'btn-danger', 'btn-success', 'Hesabın durumu değiştirilsin mi?')}</td>
+                    <td class="text-right text-nowrap">
+                        <button class="btn btn-sm btn-light" data-roles="${u.id}"><i class="fas fa-user-shield"></i> Roller</button>
+                        <button class="btn btn-sm btn-light text-danger" data-delete="${u.id}"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>`).join('') : emptyRow(7);
+        } catch (err) {
+            body.innerHTML = emptyRow(7, err.message);
+        }
+    }
+
+    body.addEventListener('click', async ev => {
+        const rolesBtn = ev.target.closest('[data-roles]');
+        const del = ev.target.closest('[data-delete]');
+        if (rolesBtn) {
+            const u = users.find(x => x.id === rolesBtn.dataset.roles);
+            roleForm.userId.value = u.id;
+            document.getElementById('roleUserName').textContent = u.fullName;
+            document.getElementById('roleUserEmail').textContent = u.email;
+            document.getElementById('roleChecks').innerHTML = roles.map((r, i) => `
+                <label class="list-group-item d-flex align-items-start mb-0">
+                    <input type="checkbox" class="mt-1 mr-3" value="${e(r.name)}" ${u.roles.includes(r.name) ? 'checked' : ''}>
+                    <span><strong>${e(r.name)}</strong><small class="d-block text-muted">${e(r.description)}</small></span>
+                </label>`).join('');
+            $('#roleModal').modal('show');
+        }
+        if (del && confirm('Kullanıcı ve tüm rezervasyonları silinsin mi?')) {
+            try {
+                notify((await apiDelete('/api/users/' + del.dataset.delete)).message);
+                load();
+            } catch (err) {
+                notify(err.message, 'danger');
+            }
+        }
+    });
+
+    roleForm.addEventListener('submit', async ev => {
+        ev.preventDefault();
+        const selected = Array.from(document.querySelectorAll('#roleChecks input:checked')).map(x => x.value);
+        try {
+            const r = await apiPut(`/api/users/${roleForm.userId.value}/roles`, { roles: selected });
+            notify(r.message);
+            $('#roleModal').modal('hide');
+            load();
+        } catch (err) {
+            notify(err.message, 'danger');
+        }
+    });
+
+    searchForm.addEventListener('submit', ev => { ev.preventDefault(); load(); });
+    searchForm.addEventListener('change', load);
+    document.addEventListener('hub:newUser', () => load());
+
+    (async () => {
+        roles = await apiGet('/api/roles');
+        document.getElementById('roleFilter').innerHTML += roles.map(r => `<option value="${e(r.name)}">${e(r.name)}</option>`).join('');
+        const preset = new URLSearchParams(location.search).get('role');
+        if (preset) document.getElementById('roleFilter').value = preset;
+        load();
+    })().catch(err => notify(err.message, 'danger'));
+</script>
+}

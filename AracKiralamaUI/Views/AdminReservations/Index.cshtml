@@ -1,0 +1,187 @@
+@{
+    ViewData["Title"] = "Rezervasyonlar";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    var isAdmin = User.IsInRole(Roles.Admin);
+}
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <ul class="nav nav-pills small mb-2" id="statusTabs">
+            <li class="nav-item"><a class="nav-link active" href="#" data-status="">Tümü</a></li>
+            <li class="nav-item"><a class="nav-link" href="#" data-status="Beklemede">Onay Bekleyen</a></li>
+            <li class="nav-item"><a class="nav-link" href="#" data-status="Onaylandi">Onaylanan</a></li>
+            <li class="nav-item"><a class="nav-link" href="#" data-status="Kirada">Kirada</a></li>
+            <li class="nav-item"><a class="nav-link" href="#" data-status="Tamamlandi">Tamamlanan</a></li>
+            <li class="nav-item"><a class="nav-link" href="#" data-status="IptalEdildi">İptal</a></li>
+            <li class="nav-item"><a class="nav-link" href="#" data-status="Reddedildi">Reddedilen</a></li>
+        </ul>
+        <form id="searchForm" class="form-inline">
+            <input name="search" class="form-control form-control-sm mr-2" placeholder="Rezervasyon no, müşteri, e-posta, plaka..." style="min-width:300px" />
+            <button class="btn btn-sm btn-primary"><i class="fas fa-search"></i></button>
+        </form>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="thead-light"><tr><th>No</th><th>Müşteri</th><th>Araç</th><th>Alış / İade</th><th>Gün</th><th>Tutar</th><th>Durum</th><th>Durum Değiştir</th><th></th></tr></thead>
+            <tbody id="resBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="resModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title" id="resModalTitle"></h5><button type="button" class="close" data-dismiss="modal">&times;</button></div>
+            <div class="modal-body" id="resModalBody"></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const isAdmin = @(isAdmin ? "true" : "false");
+    const resBody = document.getElementById('resBody');
+    const searchForm = document.getElementById('searchForm');
+    let currentStatus = '';
+
+    function statusOptions(selected) {
+        return Object.keys(STATUS).map(k => `<option value="${k}" ${k === selected ? 'selected' : ''}>${STATUS[k].text}</option>`).join('');
+    }
+
+    async function loadList() {
+        resBody.innerHTML = loadingRow(9);
+        try {
+            const params = new URLSearchParams();
+            if (currentStatus) params.set('status', currentStatus);
+            if (searchForm.search.value) params.set('search', searchForm.search.value);
+            const list = await apiGet('/api/reservations?' + params.toString());
+            resBody.innerHTML = list.length ? list.map(r => `
+                <tr>
+                    <td><a href="#" data-open="${r.id}" class="font-weight-bold">${e(r.reservationNo)}</a><br><small class="text-muted">${dateText(r.createdAt)}</small></td>
+                    <td>${e(r.customerName)}<br><small class="text-muted">${e(r.customerPhone)}</small></td>
+                    <td>${e(r.carName)}<br><small class="text-muted">${e(r.carPlate)}</small></td>
+                    <td class="small">${dateText(r.pickupDate)}<br>${dateText(r.returnDate)}</td>
+                    <td>${r.totalDays}</td>
+                    <td class="font-weight-bold">${money(r.totalPrice)}</td>
+                    <td data-res-badge="${r.id}">${statusBadge(r.status)}</td>
+                    <td><select class="form-control form-control-sm" data-res-status="${r.id}" data-prev="${r.status}" style="min-width:160px">${statusOptions(r.status)}</select></td>
+                    <td><button class="btn btn-sm btn-light" data-open="${r.id}"><i class="fas fa-eye"></i></button></td>
+                </tr>`).join('') : emptyRow(9);
+        } catch (err) {
+            resBody.innerHTML = emptyRow(9, err.message);
+        }
+    }
+
+    async function updateStatus(id, status, adminNote) {
+        const body = { status };
+        if (adminNote !== undefined) body.adminNote = adminNote;
+        const r = await apiPut(`/api/reservations/${id}/status`, body);
+        document.querySelectorAll(`[data-res-badge="${id}"]`).forEach(b => b.innerHTML = statusBadge(r.data.status));
+        notify(r.message);
+        return r;
+    }
+
+    resBody.addEventListener('change', async ev => {
+        const sel = ev.target.closest('select[data-res-status]');
+        if (!sel) return;
+        sel.disabled = true;
+        try {
+            await updateStatus(sel.dataset.resStatus, sel.value);
+            sel.dataset.prev = sel.value;
+        } catch (err) {
+            sel.value = sel.dataset.prev;
+            notify(err.message, 'danger');
+        } finally {
+            sel.disabled = false;
+        }
+    });
+
+    async function openDetail(id) {
+        try {
+            const r = await apiGet('/api/reservations/' + id);
+            const extras = [r.childSeat ? 'Çocuk koltuğu' : null, r.extraDriver ? 'Ek sürücü' : null, r.fullInsurance ? 'Tam kasko' : null].filter(Boolean).join(', ') || '-';
+            document.getElementById('resModalTitle').innerHTML = `${e(r.reservationNo)} <span data-res-badge="${r.id}">${statusBadge(r.status)}</span>`;
+            document.getElementById('resModalBody').innerHTML = `
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <h6 class="text-xs font-weight-bold text-uppercase text-gray-500">Müşteri</h6>
+                        <div class="font-weight-bold">${e(r.customerName)}</div>
+                        <div class="small">${e(r.customerEmail)}<br>${e(r.customerPhone)}<br>Ehliyet: ${e(r.customerLicenseNo || '-')}</div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <h6 class="text-xs font-weight-bold text-uppercase text-gray-500">Araç</h6>
+                        <div class="d-flex align-items-center"><img src="${img(r.carImage)}" class="car-thumb mr-2" alt="">
+                        <div><div class="font-weight-bold">${e(r.carName)}</div><span class="badge badge-light border">${e(r.carPlate)}</span></div></div>
+                    </div>
+                    <div class="col-md-6 mb-3"><h6 class="text-xs font-weight-bold text-uppercase text-gray-500">Alış</h6>${dateText(r.pickupDate)}<br><small>${e(r.pickupLocation)}</small></div>
+                    <div class="col-md-6 mb-3"><h6 class="text-xs font-weight-bold text-uppercase text-gray-500">İade</h6>${dateText(r.returnDate)}<br><small>${e(r.returnLocation)}</small></div>
+                </div>
+                <table class="table table-sm">
+                    <tr><td>${r.totalDays} gün × ${money(r.dailyPrice)}</td><td class="text-right">${money(r.dailyPrice * r.totalDays)}</td></tr>
+                    <tr><td>İndirim</td><td class="text-right">-${money(r.discount)}</td></tr>
+                    <tr><td>Ek hizmetler (${e(extras)})</td><td class="text-right">${money(r.extrasPrice)}</td></tr>
+                    <tr><td>Tek yön ücreti</td><td class="text-right">${money(r.dropOffFee)}</td></tr>
+                    <tr class="font-weight-bold"><td>Toplam</td><td class="text-right">${money(r.totalPrice)}</td></tr>
+                </table>
+                ${r.note ? `<div class="alert alert-light small"><strong>Müşteri notu:</strong> ${e(r.note)}</div>` : ''}
+                <form id="detailForm">
+                    <div class="form-row">
+                        <div class="form-group col-md-4"><label class="small font-weight-bold">Durum</label><select name="status" class="form-control" data-res-status="${r.id}">${statusOptions(r.status)}</select></div>
+                        <div class="form-group col-md-8"><label class="small font-weight-bold">Şube notu (müşteri görür)</label><input name="adminNote" class="form-control" maxlength="500" value="${e(r.adminNote)}"></div>
+                    </div>
+                    <div class="d-flex">
+                        <button class="btn btn-primary">Kaydet</button>
+                        ${isAdmin ? `<button type="button" class="btn btn-outline-danger ml-auto" id="deleteRes"><i class="fas fa-trash"></i> Sil</button>` : ''}
+                    </div>
+                </form>`;
+            document.getElementById('detailForm').addEventListener('submit', async ev => {
+                ev.preventDefault();
+                try {
+                    await updateStatus(r.id, ev.target.status.value, ev.target.adminNote.value);
+                    $('#resModal').modal('hide');
+                    loadList();
+                } catch (err) {
+                    notify(err.message, 'danger');
+                }
+            });
+            document.getElementById('deleteRes')?.addEventListener('click', async () => {
+                if (!confirm('Rezervasyon kalıcı olarak silinsin mi?')) return;
+                try {
+                    notify((await apiDelete('/api/reservations/' + r.id)).message);
+                    $('#resModal').modal('hide');
+                    loadList();
+                } catch (err) {
+                    notify(err.message, 'danger');
+                }
+            });
+            $('#resModal').modal('show');
+        } catch (err) {
+            notify(err.message, 'danger');
+        }
+    }
+
+    resBody.addEventListener('click', ev => {
+        const open = ev.target.closest('[data-open]');
+        if (open) {
+            ev.preventDefault();
+            openDetail(open.dataset.open);
+        }
+    });
+
+    document.getElementById('statusTabs').addEventListener('click', ev => {
+        const a = ev.target.closest('[data-status]');
+        if (!a) return;
+        ev.preventDefault();
+        document.querySelectorAll('#statusTabs .nav-link').forEach(x => x.classList.remove('active'));
+        a.classList.add('active');
+        currentStatus = a.dataset.status;
+        loadList();
+    });
+
+    searchForm.addEventListener('submit', ev => { ev.preventDefault(); loadList(); });
+    document.addEventListener('hub:newReservation', () => loadList());
+
+    loadList();
+    const openId = new URLSearchParams(location.search).get('id');
+    if (openId) openDetail(openId);
+</script>
+}

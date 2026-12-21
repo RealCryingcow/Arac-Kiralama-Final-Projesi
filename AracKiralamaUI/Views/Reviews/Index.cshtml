@@ -1,0 +1,69 @@
+@{
+    ViewData["Title"] = "Yorumlar";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <ul class="nav nav-pills small" id="tabs">
+            <li class="nav-item"><a class="nav-link active" href="#" data-pending="false">Tümü</a></li>
+            <li class="nav-item"><a class="nav-link" href="#" data-pending="true">Onay Bekleyen</a></li>
+        </ul>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="thead-light"><tr><th>Araç</th><th>Kullanıcı</th><th>Puan</th><th>Yorum</th><th>Tarih</th><th>Yayın</th><th></th></tr></thead>
+            <tbody id="body"></tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const body = document.getElementById('body');
+    let pendingOnly = false;
+
+    async function load() {
+        body.innerHTML = loadingRow(7);
+        try {
+            const list = await apiGet('/api/reviews?pending=' + pendingOnly);
+            body.innerHTML = list.length ? list.map(r => `
+                <tr>
+                    <td class="font-weight-bold text-gray-800">${e(r.carName)}</td>
+                    <td>${e(r.userName)}</td>
+                    <td class="text-nowrap">${stars(r.rating)}</td>
+                    <td class="small" style="max-width:380px">${e(r.comment)}</td>
+                    <td class="small">${dateText(r.createdAt, false)}</td>
+                    <td>${toggleButton('/api/reviews/' + r.id + '/toggle-approve', r.isApproved, 'Yayında', 'Onayla', 'btn-success', 'btn-secondary')}</td>
+                    <td><button class="btn btn-sm btn-light text-danger" data-delete="${r.id}"><i class="fas fa-trash"></i></button></td>
+                </tr>`).join('') : emptyRow(7, 'Yorum yok');
+        } catch (err) {
+            body.innerHTML = emptyRow(7, err.message);
+        }
+    }
+
+    body.addEventListener('click', async ev => {
+        const del = ev.target.closest('[data-delete]');
+        if (del && confirm('Yorum silinsin mi?')) {
+            try {
+                notify((await apiDelete('/api/reviews/' + del.dataset.delete)).message);
+                load();
+            } catch (err) {
+                notify(err.message, 'danger');
+            }
+        }
+    });
+
+    document.getElementById('tabs').addEventListener('click', ev => {
+        const a = ev.target.closest('[data-pending]');
+        if (!a) return;
+        ev.preventDefault();
+        document.querySelectorAll('#tabs .nav-link').forEach(x => x.classList.remove('active'));
+        a.classList.add('active');
+        pendingOnly = a.dataset.pending === 'true';
+        load();
+    });
+
+    document.addEventListener('hub:newReview', () => load());
+    load();
+</script>
+}

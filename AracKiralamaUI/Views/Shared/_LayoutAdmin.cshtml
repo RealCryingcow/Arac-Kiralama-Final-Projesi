@@ -1,0 +1,179 @@
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    string Active(string c) => controller == c ? "active" : "";
+    var isAdmin = User.IsInRole(Roles.Admin);
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta name="api-url" content="@Configuration["ApiBaseUrl"]" />
+    <meta name="api-token" content="@(User.FindFirst("access_token")?.Value)" />
+    <title>@ViewData["Title"] | RotaCar Yönetim</title>
+    <link href="~/sbadmin/vendor/fontawesome-free/css/all.min.css" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css?family=Nunito:200,300,400,600,700,800,900" rel="stylesheet" />
+    <link href="~/sbadmin/css/sb-admin-2.min.css" rel="stylesheet" />
+    <link href="~/css/site.css" rel="stylesheet" asp-append-version="true" />
+</head>
+<body id="page-top">
+    <div id="wrapper">
+        <ul class="navbar-nav bg-gradient-primary sidebar sidebar-dark accordion" id="accordionSidebar">
+            <a class="sidebar-brand d-flex align-items-center justify-content-center" asp-controller="Dashboard" asp-action="Index">
+                <div class="sidebar-brand-icon rotate-n-15"><i class="fas fa-car-side"></i></div>
+                <div class="sidebar-brand-text mx-3">RotaCar</div>
+            </a>
+            <hr class="sidebar-divider my-0" />
+            <li class="nav-item @Active("Dashboard")">
+                <a class="nav-link" asp-controller="Dashboard" asp-action="Index"><i class="fas fa-fw fa-tachometer-alt"></i><span>Gösterge Paneli</span></a>
+            </li>
+            <hr class="sidebar-divider" />
+            <div class="sidebar-heading">Operasyon</div>
+            <li class="nav-item @Active("AdminReservations")">
+                <a class="nav-link" asp-controller="AdminReservations" asp-action="Index"><i class="fas fa-fw fa-calendar-check"></i><span>Rezervasyonlar</span> <span class="badge badge-warning d-none" id="navPending"></span></a>
+            </li>
+            <li class="nav-item @Active("Messages")">
+                <a class="nav-link" asp-controller="Messages" asp-action="Index"><i class="fas fa-fw fa-envelope"></i><span>Mesajlar</span> <span class="badge badge-danger d-none" id="navMessages"></span></a>
+            </li>
+            <li class="nav-item @Active("Reviews")">
+                <a class="nav-link" asp-controller="Reviews" asp-action="Index"><i class="fas fa-fw fa-comments"></i><span>Yorumlar</span> <span class="badge badge-info d-none" id="navReviews"></span></a>
+            </li>
+            @if (isAdmin)
+            {
+                <hr class="sidebar-divider" />
+                <div class="sidebar-heading">Filo</div>
+                <li class="nav-item @Active("AdminCars")">
+                    <a class="nav-link" asp-controller="AdminCars" asp-action="Index"><i class="fas fa-fw fa-car"></i><span>Araçlar</span></a>
+                </li>
+                <li class="nav-item @Active("Categories")">
+                    <a class="nav-link" asp-controller="Categories" asp-action="Index"><i class="fas fa-fw fa-tags"></i><span>Kategoriler</span></a>
+                </li>
+                <li class="nav-item @Active("Locations")">
+                    <a class="nav-link" asp-controller="Locations" asp-action="Index"><i class="fas fa-fw fa-map-marker-alt"></i><span>Şubeler</span></a>
+                </li>
+                <hr class="sidebar-divider" />
+                <div class="sidebar-heading">Üyelik</div>
+                <li class="nav-item @Active("Users")">
+                    <a class="nav-link" asp-controller="Users" asp-action="Index"><i class="fas fa-fw fa-users"></i><span>Kullanıcılar</span></a>
+                </li>
+                <li class="nav-item @Active("Roles")">
+                    <a class="nav-link" asp-controller="Roles" asp-action="Index"><i class="fas fa-fw fa-user-shield"></i><span>Roller</span></a>
+                </li>
+            }
+            <hr class="sidebar-divider d-none d-md-block" />
+            <li class="nav-item">
+                <a class="nav-link" asp-controller="Home" asp-action="Index" target="_blank"><i class="fas fa-fw fa-external-link-alt"></i><span>Siteyi Görüntüle</span></a>
+            </li>
+            <div class="text-center d-none d-md-inline">
+                <button class="rounded-circle border-0" id="sidebarToggle"></button>
+            </div>
+        </ul>
+
+        <div id="content-wrapper" class="d-flex flex-column">
+            <div id="content">
+                <nav class="navbar navbar-expand navbar-light bg-white topbar mb-4 static-top shadow">
+                    <button id="sidebarToggleTop" class="btn btn-link d-md-none rounded-circle mr-3"><i class="fa fa-bars"></i></button>
+                    <span class="small text-gray-600 d-none d-sm-inline">
+                        <i class="fas fa-circle mr-1" id="hubStatus" style="color:#b7b9cc"></i><span id="hubStatusText">Bağlanıyor</span>
+                    </span>
+                    <ul class="navbar-nav ml-auto">
+                        <li class="nav-item dropdown no-arrow mx-1">
+                            <a class="nav-link dropdown-toggle" href="#" id="onlineDropdown" data-toggle="dropdown" title="Çevrimiçi ekip">
+                                <i class="fas fa-user-check fa-fw"></i>
+                                <span class="badge badge-success badge-counter" id="onlineCount">0</span>
+                            </a>
+                            <div class="dropdown-list dropdown-menu dropdown-menu-right shadow animated--grow-in">
+                                <h6 class="dropdown-header">Panelde Çevrimiçi</h6>
+                                <div id="onlineList" class="py-1"></div>
+                            </div>
+                        </li>
+                        <li class="nav-item dropdown no-arrow mx-1">
+                            <a class="nav-link dropdown-toggle" href="#" id="alertsDropdown" data-toggle="dropdown">
+                                <i class="fas fa-bell fa-fw"></i>
+                                <span class="badge badge-danger badge-counter d-none" id="notifCount">0</span>
+                            </a>
+                            <div class="dropdown-list dropdown-menu dropdown-menu-right shadow animated--grow-in">
+                                <h6 class="dropdown-header">Canlı Bildirimler</h6>
+                                <div id="notifList" class="notif-list">
+                                    <span class="dropdown-item text-center small text-gray-500" id="notifEmpty">Henüz bildirim yok</span>
+                                </div>
+                            </div>
+                        </li>
+                        <div class="topbar-divider d-none d-sm-block"></div>
+                        <li class="nav-item dropdown no-arrow">
+                            <a class="nav-link dropdown-toggle" href="#" id="userDropdown" data-toggle="dropdown">
+                                <span class="mr-2 d-none d-lg-inline text-gray-600 small">@User.Identity?.Name <span class="text-gray-400">(@(isAdmin ? "Yönetici" : "Personel"))</span></span>
+                                <img class="img-profile rounded-circle" src="~/sbadmin/img/undraw_profile.svg" alt="" />
+                            </a>
+                            <div class="dropdown-menu dropdown-menu-right shadow animated--grow-in">
+                                <a class="dropdown-item" asp-controller="Profile" asp-action="Index"><i class="fas fa-user fa-sm fa-fw mr-2 text-gray-400"></i>Profilim</a>
+                                <div class="dropdown-divider"></div>
+                                <a class="dropdown-item" href="#" data-toggle="modal" data-target="#logoutModal"><i class="fas fa-sign-out-alt fa-sm fa-fw mr-2 text-gray-400"></i>Çıkış Yap</a>
+                            </div>
+                        </li>
+                    </ul>
+                </nav>
+
+                <div class="container-fluid">
+                    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+                        <h1 class="h3 mb-0 text-gray-800">@ViewData["Title"]</h1>
+                        @await RenderSectionAsync("HeaderActions", required: false)
+                    </div>
+                    @RenderBody()
+                </div>
+            </div>
+
+            <footer class="sticky-footer bg-white">
+                <div class="container my-auto">
+                    <div class="copyright text-center my-auto"><span>&copy; @DateTime.Now.Year RotaCar Yönetim Paneli</span></div>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <a class="scroll-to-top rounded" href="#page-top"><i class="fas fa-angle-up"></i></a>
+
+    <div class="modal fade" id="logoutModal" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Çıkış yapmak istiyor musunuz?</h5>
+                    <button class="close" type="button" data-dismiss="modal"><span>&times;</span></button>
+                </div>
+                <div class="modal-body">Oturumunuzu sonlandırmak için "Çıkış Yap" butonuna basın.</div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" type="button" data-dismiss="modal">Vazgeç</button>
+                    <form asp-controller="Account" asp-action="Logout" method="post">
+                        <button class="btn btn-primary">Çıkış Yap</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow team-chat">
+        <div class="card-header py-2 d-flex justify-content-between align-items-center" role="button" id="chatToggle">
+            <span class="small font-weight-bold text-primary"><i class="fas fa-comments"></i> Ekip Mesajları <span class="badge badge-danger d-none" id="chatUnread">0</span></span>
+            <i class="fas fa-chevron-up" id="chatChevron"></i>
+        </div>
+        <div class="d-none" id="chatBody">
+            <div class="chat-messages small p-2" id="chatMessages"></div>
+            <form class="d-flex border-top" id="chatForm">
+                <input class="form-control form-control-sm border-0" id="chatInput" placeholder="Ekibe mesaj yazın..." maxlength="300" autocomplete="off" />
+                <button class="btn btn-sm btn-link"><i class="fas fa-paper-plane"></i></button>
+            </form>
+        </div>
+    </div>
+
+    <div id="toastArea"></div>
+
+    <script src="~/sbadmin/vendor/jquery/jquery.min.js"></script>
+    <script src="~/sbadmin/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="~/sbadmin/vendor/jquery-easing/jquery.easing.min.js"></script>
+    <script src="~/sbadmin/js/sb-admin-2.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/admin.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
